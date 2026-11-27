@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Basu Full-Stack Guestbook</title>
+</head>
+<body style="font-family: Arial; max-width: 550px; margin: 50px auto; text-align: center;">
+
+    <h1 style="color: darkblue;">ನನ್ನ ಮೊದಲ Full-Stack App</h1>
+    <p>ಹೆಸರು ಮತ್ತು ಮೆಸೇಜ್ ಬರೆದು MySQL ನಲ್ಲಿ ಸೇವ್ ಮಾಡು:</p>
+
+    <input type="text" id="name" placeholder="ನಿನ್ನ ಹೆಸರು..." style="width: 90%; padding: 8px; margin-bottom: 10px;"><br>
+    <input type="text" id="message" placeholder="ನಿನ್ನ ಮೆಸೇಜ್..." style="width: 90%; padding: 8px; margin-bottom: 10px;"><br>
+    
+    <button onclick="saveNote()" style="padding: 10px 20px; background: green; color: white; border: none; cursor: pointer;">
+        Save to MySQL
+    </button>
+
+    <hr style="margin: 30px 0;">
+    
+    <input type="text" id="searchInput" onkeyup="searchNotes()" placeholder="🔍 ಹೆಸರಿನಿಂದ ಹುಡುಕು (Search by name)..." style="width: 90%; padding: 8px; margin-bottom: 15px; border: 2px solid darkblue;">
+
+    <h3>ಸೇವ್ ಆದ ಮೆಸೇಜ್‌ಗಳು:</h3>
+    <ul id="notesList" style="text-align: left; font-size: 16px; line-height: 2.2;"></ul>
+
+    <script>
+        function displayNotes(notes) {
+            let list = document.getElementById("notesList");
+            list.innerHTML = "";
+            notes.forEach(n => {
+                list.innerHTML += `<li>
+                    <b>${n.name}:</b> ${n.message} 
+                    <button onclick="editNote(${n.id}, '${n.message}')" style="margin-left: 10px; background: orange; color: white; border: none; padding: 3px 8px; cursor: pointer;">Edit</button>
+                    <button onclick="deleteNote(${n.id})" style="margin-left: 5px; background: red; color: white; border: none; padding: 3px 8px; cursor: pointer;">Delete</button>
+                </li>`;
+            });
+        }
+
+        function loadNotes() {
+            fetch("/all-notes")
+                .then(res => res.json())
+                .then(notes => displayNotes(notes));
+        }
+
+        function searchNotes() {
+            let query = document.getElementById("searchInput").value;
+            fetch("/search-notes?name=" + query)
+                .then(res => res.json())
+                .then(notes => displayNotes(notes));
+        }
+
+        function saveNote() {
+            let data = {
+                name: document.getElementById("name").value,
+                message: document.getElementById("message").value
+            };
+
+            fetch("/save-note", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            }).then(() => {
+                document.getElementById("name").value = "";
+                document.getElementById("message").value = "";
+                loadNotes();
+            });
+        }
+
+        function editNote(id, oldMessage) {
+            let newMessage = prompt("ಹೊಸ ಮೆಸೇಜ್ ಬರೆ:", oldMessage);
+            if (newMessage !== null && newMessage.trim() !== "") {
+                fetch("/update-note/" + id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: newMessage })
+                }).then(() => loadNotes());
+            }
+        }
+
+        function deleteNote(id) {
+            fetch("/delete-note/" + id, { method: "DELETE" })
+                .then(() => loadNotes());
+        }
+
+        loadNotes();
+    </script>
+
+</body>
+</html>
